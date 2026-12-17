@@ -13,3 +13,12 @@ class Task:
     def add_contributor(self, user_id):
         if user_id not in self.contributors:
             self.contributors.append(user_id)
+
+    def to_dict(self):
+        return {
+            "id": self.task_id,
+            "title": self.title,
+            "project_id": self.project_id,
+            "completed": self.completed,
+            "contributors": self.contributors
+        }
