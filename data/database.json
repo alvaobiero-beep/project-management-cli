@@ -4,8 +4,56 @@
             "id": 1,
             "name": "Alex",
             "projects": []
+        },
+        {
+            "id": 2,
+            "name": "Alex",
+            "projects": []
+        },
+        {
+            "id": 3,
+            "name": "Alex",
+            "projects": []
+        },
+        {
+            "id": 4,
+            "name": "Mary",
+            "projects": []
         }
     ],
-    "projects": [],
-    "tasks": []
+    "projects": [
+        {
+            "id": 1,
+            "title": "E-commerce System",
+            "user_id": 1,
+            "tasks": []
+        },
+        {
+            "id": 2,
+            "title": "School System",
+            "user_id": 4,
+            "tasks": [
+                1,
+                2
+            ]
+        }
+    ],
+    "tasks": [
+        {
+            "id": 1,
+            "title": "Create Dashboard",
+            "project_id": 2,
+            "completed": true,
+            "contributors": []
+        },
+        {
+            "id": 2,
+            "title": "Design Database Schema",
+            "project_id": 2,
+            "completed": false,
+            "contributors": [
+                2
+            ]
+        }
+    ]
 }

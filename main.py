@@ -2,7 +2,6 @@ from models.user import User
 from models.project import Project
 from models.task import Task
 
-
 import argparse
 from rich.console import Console
 from rich.table import Table
@@ -14,21 +13,47 @@ console = Console()
 
 def next_id(items):
     return max([item["id"] for item in items], default=0) + 1
-def add_user(args):
+
+
+def load():
+    """Load data and make sure every expected key exists."""
     data = load_data()
+    data.setdefault("users", [])
+    data.setdefault("projects", [])
+    data.setdefault("tasks", [])
+    return data
+
+
+def find_user(data, name):
+    return next(
+        (u for u in data["users"] if u["name"].lower() == name.lower()),
+        None,
+    )
+
+
+def find_project(data, title):
+    return next(
+        (p for p in data["projects"] if p["title"].lower() == title.lower()),
+        None,
+    )
+
+
+def add_user(args):
+    data = load()
+
+    if find_user(data, args.name):
+        console.print("User already exists!", style="red")
+        return
 
     user = User(args.name, next_id(data["users"]))
-
     data["users"].append(user.to_dict())
-
     save_data(data)
-    print(f"User {args.name} added successfully!")
 
-    console.print("User added successfully!", style="green")
+    console.print(f"User {args.name} added successfully!", style="green")
 
 
 def list_users(args):
-    data = load_data()
+    data = load()
 
     table = Table(title="Registered Users")
     table.add_column("ID")
@@ -41,38 +66,35 @@ def list_users(args):
 
 
 def add_project(args):
-    data = load_data()
+    data = load()
 
-    user = next(
-        (u for u in data["users"]
-         if u["name"].lower() == args.user.lower()),
-        None
-    )
-
+    user = find_user(data, args.user)
     if user is None:
         console.print("User not found!", style="red")
         return
 
-    project = Project(
-    args.title,
-    next_id(data["projects"]),
-    user["id"]
-)
+    if find_project(data, args.title):
+        console.print("Project already exists!", style="red")
+        return
 
-    data["projects"].append(project.to_dict())
+    project = Project(
+        args.title,
+        next_id(data["projects"]),
+        user["id"],
+    )
+
+    project_dict = project.to_dict()
+    project_dict.setdefault("tasks", [])
+    data["projects"].append(project_dict)
+    save_data(data)  # FIX: this line was missing
 
     console.print("Project added successfully!", style="green")
 
 
 def list_projects(args):
-    data = load_data()
+    data = load()
 
-    user = next(
-        (u for u in data["users"]
-         if u["name"].lower() == args.user.lower()),
-        None
-    )
-
+    user = find_user(data, args.user)
     if user is None:
         console.print("User not found!", style="red")
         return
@@ -89,41 +111,33 @@ def list_projects(args):
 
 
 def add_task(args):
-    data = load_data()
+    data = load()
 
-    project = next(
-        (p for p in data["projects"]
-         if p["title"].lower() == args.project.lower()),
-        None
-    )
-
+    project = find_project(data, args.project)
     if project is None:
         console.print("Project not found!", style="red")
         return
 
     task = Task(
-    args.title,
-    next_id(data["tasks"]),
-    project["id"]
-)
+        args.title,
+        next_id(data["tasks"]),
+        project["id"],
+    )
 
-    data["tasks"].append(task.to_dict())
-    project["tasks"].append(task.task_id)
-
+    task_dict = task.to_dict()
+    data["tasks"].append(task_dict)
+    project.setdefault("tasks", []).append(task_dict["id"])
     save_data(data)
 
-    console.print("Task added successfully!", style="green")
+    console.print(
+        f"Task added successfully! (ID: {task_dict['id']})", style="green"
+    )
 
 
 def list_tasks(args):
-    data = load_data()
+    data = load()
 
-    project = next(
-        (p for p in data["projects"]
-         if p["title"].lower() == args.project.lower()),
-        None
-    )
-
+    project = find_project(data, args.project)
     if project is None:
         console.print("Project not found!", style="red")
         return
@@ -142,13 +156,9 @@ def list_tasks(args):
 
 
 def complete_task(args):
-    data = load_data()
+    data = load()
 
-    task = next(
-        (t for t in data["tasks"] if t["id"] == args.task_id),
-        None
-    )
-
+    task = next((t for t in data["tasks"] if t["id"] == args.task_id), None)
     if task is None:
         console.print("Task not found!", style="red")
         return
@@ -160,38 +170,30 @@ def complete_task(args):
 
 
 def add_contributor(args):
-    data = load_data()
+    data = load()
 
-    task = next(
-        (t for t in data["tasks"] if t["id"] == args.task_id),
-        None
-    )
-
-    user = next(
-        (u for u in data["users"] if u["id"] == args.user_id),
-        None
-    )
+    task = next((t for t in data["tasks"] if t["id"] == args.task_id), None)
+    user = next((u for u in data["users"] if u["id"] == args.user_id), None)
 
     if task is None or user is None:
         console.print("Task or user not found!", style="red")
         return
 
-    if args.user_id not in task["contributors"]:
-        task["contributors"].append(args.user_id)
-        save_data(data)
+    task.setdefault("contributors", [])
+    if args.user_id in task["contributors"]:
+        console.print("User is already a contributor!", style="yellow")
+        return
+
+    task["contributors"].append(args.user_id)
+    save_data(data)
 
     console.print("Contributor assigned successfully!", style="green")
 
 
 def update_project(args):
-    data = load_data()
+    data = load()
 
-    project = next(
-        (p for p in data["projects"]
-         if p["title"].lower() == args.project.lower()),
-        None
-    )
-
+    project = find_project(data, args.project)
     if project is None:
         console.print("Project not found!", style="red")
         return
@@ -203,13 +205,9 @@ def update_project(args):
 
 
 def update_task(args):
-    data = load_data()
+    data = load()
 
-    task = next(
-        (t for t in data["tasks"] if t["id"] == args.task_id),
-        None
-    )
-
+    task = next((t for t in data["tasks"] if t["id"] == args.task_id), None)
     if task is None:
         console.print("Task not found!", style="red")
         return
@@ -225,64 +223,61 @@ def main():
         description="Python Project Management CLI Tool"
     )
 
-    subparsers = parser.add_subparsers(
-        dest="command",
-        required=True
-    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
     # Add user
-    user_parser = subparsers.add_parser("add-user")
-    user_parser.add_argument("--name", required=True)
-    user_parser.set_defaults(func=add_user)
+    p = subparsers.add_parser("add-user", help="Create a user")
+    p.add_argument("--name", required=True)
+    p.set_defaults(func=add_user)
 
     # List users
-    user_parser = subparsers.add_parser("list-users")
-    user_parser.set_defaults(func=list_users)
+    p = subparsers.add_parser("list-users", help="List all users")
+    p.set_defaults(func=list_users)
 
     # Add project
-    project_parser = subparsers.add_parser("add-project")
-    project_parser.add_argument("--user", required=True)
-    project_parser.add_argument("--title", required=True)
-    project_parser.set_defaults(func=add_project)
+    p = subparsers.add_parser("add-project", help="Add a project to a user")
+    p.add_argument("--user", required=True)
+    p.add_argument("--title", required=True)
+    p.set_defaults(func=add_project)
 
     # List projects
-    project_parser = subparsers.add_parser("list-projects")
-    project_parser.add_argument("--user", required=True)
-    project_parser.set_defaults(func=list_projects)
+    p = subparsers.add_parser("list-projects", help="List a user's projects")
+    p.add_argument("--user", required=True)
+    p.set_defaults(func=list_projects)
 
     # Update project
-    project_parser = subparsers.add_parser("update-project")
-    project_parser.add_argument("--project", required=True)
-    project_parser.add_argument("--title", required=True)
-    project_parser.set_defaults(func=update_project)
+    p = subparsers.add_parser("update-project", help="Rename a project")
+    p.add_argument("--project", required=True)
+    p.add_argument("--title", required=True)
+    p.set_defaults(func=update_project)
 
     # Add task
-    task_parser = subparsers.add_parser("add-task")
-    task_parser.add_argument("--project", required=True)
-    task_parser.add_argument("--title", required=True)
-    task_parser.set_defaults(func=add_task)
+    p = subparsers.add_parser("add-task", help="Add a task to a project")
+    p.add_argument("--project", required=True)
+    p.add_argument("--title", required=True)
+    p.set_defaults(func=add_task)
 
     # List tasks
-    task_parser = subparsers.add_parser("list-tasks")
-    task_parser.add_argument("--project", required=True)
-    task_parser.set_defaults(func=list_tasks)
+    p = subparsers.add_parser("list-tasks", help="List a project's tasks")
+    p.add_argument("--project", required=True)
+    p.set_defaults(func=list_tasks)
 
     # Complete task
-    task_parser = subparsers.add_parser("complete-task")
-    task_parser.add_argument("--task-id", type=int, required=True)
-    task_parser.set_defaults(func=complete_task)
+    p = subparsers.add_parser("complete-task", help="Mark a task complete")
+    p.add_argument("--task-id", type=int, required=True)
+    p.set_defaults(func=complete_task)
 
     # Add contributor
-    task_parser = subparsers.add_parser("add-contributor")
-    task_parser.add_argument("--task-id", type=int, required=True)
-    task_parser.add_argument("--user-id", type=int, required=True)
-    task_parser.set_defaults(func=add_contributor)
+    p = subparsers.add_parser("add-contributor", help="Assign a user to a task")
+    p.add_argument("--task-id", type=int, required=True)
+    p.add_argument("--user-id", type=int, required=True)
+    p.set_defaults(func=add_contributor)
 
     # Update task
-    task_parser = subparsers.add_parser("update-task")
-    task_parser.add_argument("--task-id", type=int, required=True)
-    task_parser.add_argument("--title", required=True)
-    task_parser.set_defaults(func=update_task)
+    p = subparsers.add_parser("update-task", help="Rename a task")
+    p.add_argument("--task-id", type=int, required=True)
+    p.add_argument("--title", required=True)
+    p.set_defaults(func=update_task)
 
     args = parser.parse_args()
     args.func(args)
