@@ -1,0 +1,11 @@
+{
+    "users": [
+        {
+            "id": 1,
+            "name": "Alex",
+            "projects": []
+        }
+    ],
+    "projects": [],
+    "tasks": []
+}

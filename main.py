@@ -14,23 +14,15 @@ console = Console()
 
 def next_id(items):
     return max([item["id"] for item in items], default=0) + 1
-
-
 def add_user(args):
     data = load_data()
 
-    if any(user["name"].lower() == args.name.lower()
-           for user in data["users"]):
-        console.print("User already exists!", style="red")
-        return
+    user = User(args.name, next_id(data["users"]))
 
-    user = {
-        "id": next_id(data["users"]),
-        "name": args.name
-    }
+    data["users"].append(user.to_dict())
 
-    data["users"].append(user)
     save_data(data)
+    print(f"User {args.name} added successfully!")
 
     console.print("User added successfully!", style="green")
 
@@ -61,15 +53,13 @@ def add_project(args):
         console.print("User not found!", style="red")
         return
 
-    project = {
-        "id": next_id(data["projects"]),
-        "title": args.title,
-        "user_id": user["id"],
-        "tasks": []
-    }
+    project = Project(
+    args.title,
+    next_id(data["projects"]),
+    user["id"]
+)
 
-    data["projects"].append(project)
-    save_data(data)
+    data["projects"].append(project.to_dict())
 
     console.print("Project added successfully!", style="green")
 
@@ -111,16 +101,14 @@ def add_task(args):
         console.print("Project not found!", style="red")
         return
 
-    task = {
-        "id": next_id(data["tasks"]),
-        "title": args.title,
-        "project_id": project["id"],
-        "completed": False,
-        "contributors": []
-    }
+    task = Task(
+    args.title,
+    next_id(data["tasks"]),
+    project["id"]
+)
 
-    data["tasks"].append(task)
-    project["tasks"].append(task["id"])
+    data["tasks"].append(task.to_dict())
+    project["tasks"].append(task.task_id)
 
     save_data(data)
 
