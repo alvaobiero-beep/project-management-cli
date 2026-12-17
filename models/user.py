@@ -5,8 +5,12 @@ class User:
         self.user_id = user_id
         self.projects = []
 
-    def add_project(self, project):
-        self.projects.append(project)
+    def add_project(self, project_id):
+        self.projects.append(project_id)
 
-    def display_projects(self):
-        return self.projects
+    def to_dict(self):
+        return {
+            "id": self.user_id,
+            "name": self.name,
+            "projects": self.projects
+        }
